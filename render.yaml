@@ -1,0 +1,33 @@
+# Render reads this file to create the web service and its database together.
+# Both must stay in the same region, because the database address is private to it.
+databases:
+  - name: krikbuzz-db
+    plan: free
+    region: singapore
+
+services:
+  - type: web
+    name: krikbuzz-live
+    runtime: node
+    plan: free
+    region: singapore
+    # NODE_ENV=production makes npm skip build tools such as TypeScript, so ask for them.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: krikbuzz-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks you for these two when you create the Blueprint.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

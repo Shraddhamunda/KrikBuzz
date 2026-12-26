@@ -1,0 +1,94 @@
+# Krikbuzz Live
+
+A real-time cricket match centre. A simulator bowls an endless demo match, and every
+ball is scored, saved and served to fans.
+
+**Status:** stage 2 of 5. Simulator, scoring, database, login, match API and the live
+WebSocket work. Predictions, chat, AI and the web app come next.
+
+## Run it
+
+You need Node 22 or newer. No database to install: local runs use PGlite, a Postgres
+that runs inside Node.
+
+```bash
+npm install
+cp .env.example .env     # Windows Command Prompt: copy .env.example .env
+npm run dev
+```
+
+Then open <http://localhost:3000/api/matches/demo> and refresh to watch the score move.
+
+| Command | What it does |
+|---|---|
+| `npm run play` | Prints one full simulated match, no server needed |
+| `npm test` | Runs the unit and contract tests |
+| `npm run loadtest` | 50 fans on your local server: checks speed, order and reconnecting |
+| `npm run loadtest -- <link>` | The same check on the deployed app |
+| `npm run typecheck` | Checks the types |
+| `npm run build && npm start` | Runs the compiled version |
+
+## Settings
+
+| Variable | Needed in production | Purpose |
+|---|---|---|
+| `DATABASE_URL` | Yes | Postgres connection. Leave empty locally |
+| `JWT_SECRET` | Yes | Signs login tokens. Use a long random value |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | For admin access | Creates the admin account on start |
+| `BALL_INTERVAL_MS` | No | Time between balls, 2200 by default. 2800 at most |
+
+## Where things are
+
+```
+docs/API_CONTRACT.md      The endpoints the judges test. Read before changing any route
+server/src/engine/        Pure cricket logic: scoring, simulator, prediction points
+server/src/matches.ts     Saves and reads matches and balls
+server/src/runner.ts      The timer that keeps each match moving
+server/src/hub.ts         The WebSocket hub: live balls and missed-ball replay
+server/src/auth.ts        Signup, login, roles
+server/src/app.ts         HTTP routes
+server/test/              Engine tests and contract tests
+```
+
+## How it works
+
+**One ball, one transaction.** Each ball locks the match row, scores the ball, saves it
+and saves the new match state together. If anything fails, nothing is saved and the
+next tick tries again. Fans are only told about a ball after it is saved.
+
+**`seq` never resets.** The demo match loops forever, but `seq` keeps rising. `runId`
+says which playthrough a ball belongs to.
+
+**Reconnecting fans miss nothing.** A fan sends the last `seq` they saw. The hub sends
+every ball after it, from memory when recent and from the database when older, and
+switches the fan to live only when they have caught up with the newest ball. That check
+and switch happen in one step, so no ball can slip in between.
+
+**Slow fans do not slow others.** Replay is sent in pages, and a live fan who falls too
+far behind is disconnected. They reconnect and catch up like anyone else.
+
+**Restarts are safe.** The full match state is stored after every ball, so a restarted
+server carries on from the next one.
+
+**Overs count legal balls.** Wides and no-balls add runs and get a `seq`, but do not
+move the over on. Run rate is worked out from balls, because 4.3 overs is not 4.3.
+
+## Deploy to Render (free)
+
+1. Push this project to GitHub.
+2. In Render, choose **New > Blueprint** and pick the repository. Render reads
+   `render.yaml` and creates the web service and database.
+3. Enter an `ADMIN_EMAIL` and `ADMIN_PASSWORD` when asked.
+4. When it is live, open `<link>/api/health`, then run `npm run loadtest -- <link>`.
+5. Set a free uptime monitor to open `<link>/api/health` every 5 minutes. A free
+   service sleeps after 15 quiet minutes, which would stop the match.
+
+The free database is deleted after 30 days.
+
+**Tested at the free size.** With the server held to 0.1 CPU, 50 fans got every ball
+within 0.4 seconds, even while 50 people signed up at once.
+
+## Assumptions
+
+The brief leaves some details open. Our choices are listed in
+[docs/API_CONTRACT.md](docs/API_CONTRACT.md).
