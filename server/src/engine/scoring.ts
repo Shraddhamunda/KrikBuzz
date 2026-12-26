@@ -66,6 +66,12 @@ export function currentInnings(state: MatchState): InningsState {
   return innings;
 }
 
+/** How many overs have had at least one delivery, counting a wide as a delivery. */
+export function oversStarted(innings: InningsState): number {
+  const completed = Math.floor(innings.legalBalls / BALLS_PER_OVER);
+  return innings.currentBowler === null ? completed : completed + 1;
+}
+
 /** Starts the chase. The target is one more than the first innings total. */
 export function startSecondInnings(state: MatchState): MatchState {
   const first = currentInnings(state);

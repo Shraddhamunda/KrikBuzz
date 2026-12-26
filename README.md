@@ -3,8 +3,8 @@
 A real-time cricket match centre. A simulator bowls an endless demo match, and every
 ball is scored, saved and served to fans.
 
-**Status:** stage 2 of 5. Simulator, scoring, database, login, match API and the live
-WebSocket work. Predictions, chat, AI and the web app come next.
+**Status:** stage 3 of 5. The live match, predictions, leaderboard, chat and web app
+work. AI commentary, AI moderation and Ask the match come next.
 
 ## Run it
 
@@ -17,7 +17,7 @@ cp .env.example .env     # Windows Command Prompt: copy .env.example .env
 npm run dev
 ```
 
-Then open <http://localhost:3000/api/matches/demo> and refresh to watch the score move.
+Then open <http://localhost:5173>. The API runs on port 3000.
 
 | Command | What it does |
 |---|---|
@@ -45,9 +45,14 @@ server/src/engine/        Pure cricket logic: scoring, simulator, prediction poi
 server/src/matches.ts     Saves and reads matches and balls
 server/src/runner.ts      The timer that keeps each match moving
 server/src/hub.ts         The WebSocket hub: live balls and missed-ball replay
+server/src/predictions.ts Guesses, locking, points and leaderboard
+server/src/chat.ts        Chat history and the rate limit
+server/src/moderation.ts  Word filter for abuse
 server/src/auth.ts        Signup, login, roles
 server/src/app.ts         HTTP routes
 server/test/              Engine tests and contract tests
+web/src/useMatch.ts       The browser's live connection: reconnects and catches up
+web/src/                  The screens: Scoreboard, Feed, Predict, Chat
 ```
 
 ## How it works
@@ -66,6 +71,11 @@ and switch happen in one step, so no ball can slip in between.
 
 **Slow fans do not slow others.** Replay is sent in pages, and a live fan who falls too
 far behind is disconnected. They reconnect and catch up like anyone else.
+
+**Predictions cannot be late or doubled.** Saving a guess and bowling a ball take turns
+on the match row, so a guess is either in before the over's first ball or refused. The
+table's primary key allows one guess per fan per over. Points are given in the same
+transaction as the ball that ends the over.
 
 **Restarts are safe.** The full match state is stored after every ball, so a restarted
 server carries on from the next one.

@@ -42,4 +42,28 @@ CREATE TABLE IF NOT EXISTS balls (
 );
 
 CREATE INDEX IF NOT EXISTS balls_by_over ON balls (match_id, run_id, innings, over);
+
+CREATE TABLE IF NOT EXISTS predictions (
+  match_id   text NOT NULL REFERENCES matches(id),
+  run_id     integer NOT NULL,
+  innings    integer NOT NULL,
+  over       integer NOT NULL,
+  user_id    uuid NOT NULL REFERENCES users(id),
+  bucket     text NOT NULL CHECK (bucket IN ('0-5', '6-10', '11+')),
+  -- Empty until the over ends.
+  points     integer,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  -- This is what makes a second guess for the same over impossible.
+  PRIMARY KEY (match_id, run_id, innings, over, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         serial PRIMARY KEY,
+  match_id   text NOT NULL REFERENCES matches(id),
+  user_id    uuid NOT NULL REFERENCES users(id),
+  text       text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chat_by_match ON chat_messages (match_id, id);
 `;

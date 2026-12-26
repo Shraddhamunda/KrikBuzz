@@ -115,6 +115,14 @@ export class Hub {
     }
   }
 
+  /** Sends anything other than a ball, such as chat. These have no seq and are not replayed. */
+  broadcast(matchId: string, message: { type: string; [field: string]: unknown }): void {
+    const text = JSON.stringify(message);
+    for (const { socket } of this.room(matchId).clients) {
+      if (socket.bufferedAmount <= MAX_UNSENT_BYTES) socket.send(text);
+    }
+  }
+
   /** Publishes balls that another server saved, for example while a deploy swaps servers. */
   async catchUp(matchId: string): Promise<void> {
     const room = this.rooms.get(matchId);

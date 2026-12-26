@@ -7,6 +7,7 @@ import { Auth } from '../src/auth.js';
 import { openDb, type Db } from '../src/db.js';
 import { seededRng } from '../src/engine/simulator.js';
 import type { BallMessage } from '../src/engine/types.js';
+import { Hub } from '../src/hub.js';
 import { getMatch, playBall, seedMatches } from '../src/matches.js';
 import { MatchRunner } from '../src/runner.js';
 
@@ -39,7 +40,7 @@ beforeAll(async () => {
   const auth = new Auth(db, 'test-secret');
   await auth.seedAdmin('Admin@Test.dev', 'admin-password');
   runner = new MatchRunner(db, 5, rng);
-  server = createApp({ db, auth, runner }).listen(0);
+  server = createApp({ db, auth, runner, hub: new Hub(db) }).listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });

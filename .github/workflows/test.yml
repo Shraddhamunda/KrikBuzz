@@ -24,7 +24,7 @@ jobs:
       # Once on the built-in database, then on real Postgres.
       - run: npm test
       - run: |
-          for file in contract realtime; do
+          for file in contract realtime fans; do
             psql postgres://postgres:test@localhost:5432/postgres -c "CREATE DATABASE $file"
             TEST_DATABASE_URL=postgres://postgres:test@localhost:5432/$file npx -w server vitest run test/$file.test.ts
           done

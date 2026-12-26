@@ -3,6 +3,7 @@ import type { Db, Queryable } from './db.js';
 import { currentInnings, formatOvers, runRate } from './engine/scoring.js';
 import { bowlNextBall, newRandomMatch, type Rng } from './engine/simulator.js';
 import type { BallMessage, InningsState, MatchState } from './engine/types.js';
+import { scoreOver } from './predictions.js';
 
 export interface MatchRow {
   id: string;
@@ -102,6 +103,7 @@ export function playBall(db: Db, matchId: string, options: { rng: Rng; minGapMs:
         ball.runs.total, ball.legal, ball.wicket !== null, JSON.stringify(ball), ball.createdAt,
       ],
     );
+    await scoreOver(q, ball);
     await q.query(
       `UPDATE matches SET state = $2::jsonb, run_id = $3, last_seq = $4, last_ball_at = clock_timestamp(), status = $5
        WHERE id = $1`,
