@@ -1,6 +1,7 @@
 /** Keeps the page in step with the match, through lost signal, sleep and server restarts. */
 import { useEffect, useReducer } from 'react';
 import type { BallMessage } from '../../server/src/engine/types';
+import { loadSaved, save } from './saved';
 import { api, MATCH_ID, type ChatMessage, type LeaderboardRow } from './api';
 
 /** Longer than any match, so a whole match stays in memory. */
@@ -26,6 +27,7 @@ type Action =
   | { type: 'disconnected' }
   | { type: 'failed'; message: string }
   | { type: 'balls'; balls: BallMessage[] }
+  | { type: 'restart' }
   | { type: 'commentary'; seq: number; text: string }
   | { type: 'chat'; messages: ChatMessage[]; replace?: boolean }
   | { type: 'leaderboard'; rows: LeaderboardRow[] };
@@ -50,6 +52,8 @@ function reduce(state: Match, action: Action): Match {
       const newMatch = state.balls.length > 0 && state.balls.at(-1)!.runId !== newest.runId;
       return { ...state, balls, leaderboard: newMatch ? [] : state.leaderboard };
     }
+    case 'restart':
+      return { ...state, balls: [] };
     case 'commentary':
       return { ...state, balls: state.balls.map((ball) => (ball.seq === action.seq ? { ...ball, commentary: action.text } : ball)) };
     case 'chat': {
@@ -63,7 +67,20 @@ function reduce(state: Match, action: Action): Match {
 }
 
 export function useMatch(): Match {
-  const [state, dispatch] = useReducer(reduce, initial);
+  const [state, dispatch] = useReducer(reduce, initial, (empty) => ({ ...empty, balls: loadSaved() }));
+
+  // Save when an over ends or the page is put away, not on every ball.
+  const { balls } = state;
+  useEffect(() => {
+    if (balls.at(-1)?.overComplete) save(balls);
+    const saveNow = () => save(balls);
+    window.addEventListener('pagehide', saveNow);
+    document.addEventListener('visibilitychange', saveNow);
+    return () => {
+      window.removeEventListener('pagehide', saveNow);
+      document.removeEventListener('visibilitychange', saveNow);
+    };
+  }, [balls]);
 
   useEffect(() => {
     let stopped = false;
@@ -113,7 +130,14 @@ export function useMatch(): Match {
           const { matches } = await api<{ matches: { id: string; lastSeq: number }[] }>('/matches');
           if (stopped || socket) return;
           const match = matches.find((m) => m.id === MATCH_ID);
-          lastSeq = Math.max(0, (match?.lastSeq ?? 0) - MAX_BALLS);
+          const newest = match?.lastSeq ?? 0;
+          let have = loadSaved().at(-1)?.seq ?? 0;
+          if (have > newest) {
+            // The server's history was reset, so the saved copy is from a match that no longer exists.
+            dispatch({ type: 'restart' });
+            have = 0;
+          }
+          lastSeq = Math.max(have, newest - MAX_BALLS);
         }
       } catch (error) {
         dispatch({ type: 'failed', message: (error as Error).message });

@@ -5,6 +5,7 @@ import { Chat } from './Chat';
 import { Feed } from './Feed';
 import { Predict } from './Predict';
 import { Scoreboard } from './Scoreboard';
+import { Scorecard } from './Scorecard';
 import { useSession } from './session';
 import { useMatch } from './useMatch';
 
@@ -17,11 +18,13 @@ const TABS = [
 type Tab = (typeof TABS)[number]['id'];
 
 const CONNECTION = { connecting: 'Connecting', live: 'Live', offline: 'Reconnecting' };
+const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 
 export function App() {
   const match = useMatch();
   const { session, openLogin, logOut } = useSession();
   const [tab, setTab] = useState<Tab>('live');
+  const [view, setView] = useState<'balls' | 'card'>('balls');
   const overs = useMemo(() => groupOvers(match.balls), [match.balls]);
   const last = match.balls.at(-1);
 
@@ -47,8 +50,19 @@ export function App() {
         )}
       </header>
       <Scoreboard ball={last} over={overs.at(-1)} />
+      {last && match.connection !== 'live' && (
+        <p className="stale">Not connected. This is the score from {clock.format(new Date(last.createdAt))}.</p>
+      )}
       <main>
-        <section id="live" className="panel" aria-label="Ball by ball"><Feed overs={overs} error={match.error} /></section>
+        <section id="live" className="panel" aria-label="Live match">
+          {last && (
+            <div className="switch wide" role="group" aria-label="View">
+              <button aria-pressed={view === 'balls'} onClick={() => setView('balls')}>Ball by ball</button>
+              <button aria-pressed={view === 'card'} onClick={() => setView('card')}>Scorecard</button>
+            </div>
+          )}
+          {last && view === 'card' ? <Scorecard balls={match.balls} /> : <Feed overs={overs} error={match.error} />}
+        </section>
         <section id="predict" className="panel" aria-label="Predictions"><Predict match={match} overs={overs} /></section>
         <section id="chat" className="panel" aria-label="Chat"><Chat messages={match.chat} visible={tab === 'chat'} /></section>
         <section id="ask" className="panel" aria-label="Ask the match"><Ask /></section>

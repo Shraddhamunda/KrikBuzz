@@ -163,7 +163,7 @@ function Leaderboard({ thisMatch }: { thisMatch: LeaderboardRow[] | null }) {
       ) : (
         <table>
           <thead>
-            <tr><th scope="col">Rank</th><th scope="col">Fan</th><th scope="col">Exact</th><th scope="col">Points</th></tr>
+            <tr><th scope="col">Rank</th><th scope="col" className="fan">Fan</th><th scope="col">Exact</th><th scope="col">Points</th></tr>
           </thead>
           <tbody>
             {rows.map((row) => (

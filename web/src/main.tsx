@@ -8,6 +8,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { SessionProvider } from './session';
 
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Offline mode is not available:', error));
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <SessionProvider>

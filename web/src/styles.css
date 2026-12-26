@@ -82,6 +82,19 @@ nav button:focus-visible { outline-offset: -4px; outline-color: var(--board); }
 .disc.wicket { background: var(--leather); color: var(--chalk); }
 .disc.extra { background: #cbdcd3; }
 
+.stale { background: var(--marigold); padding: 6px 16px; font-weight: 600; }
+
+/* Scorecard */
+.switch.wide { margin-bottom: 16px; }
+.switch.wide button { flex: 1; min-height: 40px; }
+.card table { margin-bottom: 16px; }
+.card h2 small { font: 400 1rem Mukta, sans-serif; }
+.card th:first-child { width: 100%; padding-right: 8px; font-weight: 400; }
+.card tbody small { display: block; font-size: .875rem; color: var(--ink-soft); }
+.card td, .card thead th { padding-inline: 6px; }
+.card td:last-child { font-weight: 400; }
+abbr { text-decoration: none; }
+
 /* Ball by ball */
 .innings { font: 600 1.625rem/1.1 var(--board-text); margin-bottom: 8px; }
 .over { margin-bottom: 20px; }
@@ -114,7 +127,7 @@ nav button:focus-visible { outline-offset: -4px; outline-color: var(--board); }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 th, td { padding: 8px 4px; text-align: right; border-bottom: 1px solid var(--line); font-weight: 400; }
 thead th { font-size: .875rem; color: var(--ink-soft); }
-th:nth-child(2) { text-align: left; width: 100%; overflow-wrap: anywhere; }
+tr > :nth-child(2):is(th[scope='row'], .fan) { text-align: left; width: 100%; overflow-wrap: anywhere; }
 td:first-child, th:first-child { text-align: left; padding-right: 12px; }
 td:last-child { font-weight: 600; }
 .me { background: #d3e8dc; }
