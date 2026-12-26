@@ -116,6 +116,15 @@ describe('6. WebSocket /ws', () => {
     }
   });
 
+  it('does not query the database for each fan when a crowd joins', async () => {
+    const query = vi.spyOn(db, 'query');
+    const fans = await Promise.all(Array.from({ length: 50 }, () => connect()));
+    const lookups = query.mock.calls.filter(([sql]) => sql.startsWith('SELECT last_seq')).length;
+    query.mockRestore();
+    expect(lookups).toBeLessThan(3);
+    for (const fan of fans) fan.socket.close();
+  });
+
   it('refuses an unknown match, a bad since and a wrong path', async () => {
     await expect(connect(0, 'nope')).rejects.toThrow('404');
     await expect(connect(-1)).rejects.toThrow('400');

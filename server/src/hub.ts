@@ -16,11 +16,13 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { Commentary } from './ai/commentary.js';
 import type { Db } from './db.js';
 import type { BallMessage } from './engine/types.js';
-import { ballsAfter, getMatch } from './matches.js';
+import { ballsAfter, newestSeq } from './matches.js';
 
 /** About 20 minutes of balls. Most reconnects are served from here, not the database. */
 const RECENT_BALLS = 600;
 const PAGE_SIZE = 200;
+/** Longer than the gap between balls, so it always holds while the match is running here. */
+const FRESH_MS = 3000;
 const HEARTBEAT_MS = 25_000;
 /** A live fan with this much unsent data is too slow. We drop them, and they reconnect and catch up. */
 const MAX_UNSENT_BYTES = 1_000_000;
@@ -42,6 +44,8 @@ interface Room {
   matchId: string;
   clients: Set<Client>;
   lastSeq: number;
+  /** When this server last sent a ball here. */
+  publishedAt: number;
   /** The newest balls, with no gaps, already turned into JSON text. */
   recent: Saved[];
 }
@@ -71,17 +75,20 @@ export class Hub {
       const since = url.searchParams.get('since');
       if (since !== null && !/^\d{1,9}$/.test(since)) return void reject('400 Bad Request');
 
-      const match = await getMatch(this.db, url.searchParams.get('matchId') ?? '');
-      if (!match) return void reject('404 Not Found');
-      const room = this.room(match.id);
-      if (match.last_seq > room.lastSeq) {
-        if (room.clients.size === 0) Object.assign(room, { recent: [], lastSeq: match.last_seq });
-        else await this.catchUp(match.id);
+      const matchId = url.searchParams.get('matchId') ?? '';
+      const newest = await this.newest(matchId);
+      if (newest === null) return void reject('404 Not Found');
+      const room = this.room(matchId);
+      if (newest > room.lastSeq) {
+        if (room.clients.size === 0) Object.assign(room, { recent: [], lastSeq: newest });
+        else await this.catchUp(matchId);
       }
       if (socket.destroyed) return;
 
-      // Without `since`, start from now. A `since` from the future is brought back to the newest ball.
-      const cursor = since === null ? room.lastSeq : Math.min(Number(since), room.lastSeq);
+      // Without `since`, start from now. A `since` far in the future is brought back to the newest ball.
+      // One slightly ahead is kept: another server may have sent that fan a ball we are about to fetch.
+      const wanted = since === null ? room.lastSeq : Number(since);
+      const cursor = wanted > room.lastSeq + 20 ? room.lastSeq : wanted;
       this.wss.handleUpgrade(req, socket, head, (ws) => {
         socket.off('error', ignore);
         this.join(room, ws, cursor);
@@ -102,6 +109,7 @@ export class Hub {
     room.recent.push({ seq: ball.seq, text });
     if (room.recent.length > RECENT_BALLS) room.recent.shift();
     room.lastSeq = ball.seq;
+    room.publishedAt = Date.now();
 
     for (const client of room.clients) {
       if (!client.live) continue; // the catch-up loop will reach this ball
@@ -152,10 +160,21 @@ export class Hub {
     this.wss.close();
   }
 
+  /**
+   * The newest seq of a match, or null if there is no such match. When this server has just
+   * sent a ball it already knows, so a crowd joining at once does not become a crowd of
+   * queries. If another server is bowling, the next ball shows the gap and fills it.
+   */
+  private async newest(matchId: string): Promise<number | null> {
+    const room = this.rooms.get(matchId);
+    if (room && Date.now() - room.publishedAt < FRESH_MS) return room.lastSeq;
+    return newestSeq(this.db, matchId);
+  }
+
   private room(matchId: string): Room {
     let room = this.rooms.get(matchId);
     if (!room) {
-      room = { matchId, clients: new Set(), lastSeq: 0, recent: [] };
+      room = { matchId, clients: new Set(), lastSeq: 0, publishedAt: 0, recent: [] };
       this.rooms.set(matchId, room);
     }
     return room;

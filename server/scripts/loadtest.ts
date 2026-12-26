@@ -39,10 +39,12 @@ async function connect(fan: Fan, since: number): Promise<void> {
 }
 
 const { matches } = (await (await fetch(`${base}/api/matches`)).json()) as { matches: { id: string; lastSeq: number }[] };
+const joiningFrom = Date.now();
 const start = matches.find((m) => m.id === 'demo')!.lastSeq;
 const fans: Fan[] = Array.from({ length: Number(fanCount) }, () => ({ seqs: [] }));
 await Promise.all(fans.map((fan) => connect(fan, start)));
-console.log(`${fans.length} fans connected to ${base}. Watching for ${seconds} seconds...`);
+const everyoneIn = Date.now();
+console.log(`${fans.length} fans connected to ${base} in ${everyoneIn - joiningFrom} ms. Watching for ${seconds} seconds...`);
 
 await wait(duration * 0.4);
 const droppers = fans.filter((_, i) => i % 3 === 0);
@@ -62,10 +64,10 @@ const broken = fans.filter((fan) => {
   const upToNewest = fan.seqs.filter((seq) => seq <= newest);
   return upToNewest.length !== newest - start || upToNewest.some((seq, i) => seq !== start + 1 + i);
 });
-// Speed is judged on balls sent while everyone was connected. Replayed balls are late on purpose.
+// Speed is judged on balls bowled while everyone was connected. Replayed balls are late on purpose.
 const live = [...arrivals].filter(([seq]) => {
   const at = createdAt.get(seq)!;
-  return seq <= newest && (at < offlineFrom - 1500 || at > offlineUntil);
+  return seq <= newest && at > everyoneIn && (at < offlineFrom - 1500 || at > offlineUntil);
 });
 const slowest = Math.max(...live.map(([seq, times]) => Math.max(...times) - createdAt.get(seq)!));
 const spread = Math.max(...live.map(([, times]) => Math.max(...times) - Math.min(...times)));
@@ -74,6 +76,13 @@ console.log(`Balls bowled:                 ${newest - start}`);
 console.log(`Fans who got every ball:      ${fans.length - broken.length} of ${fans.length}, including ${droppers.length} who reconnected`);
 console.log(`Slowest delivery:             ${slowest} ms after the ball (depends on your computer's clock being right)`);
 console.log(`First fan to last fan:        ${spread} ms at most`);
+console.log('\nEach ball: delay for the first fan and the last fan');
+for (const [seq, times] of [...arrivals].sort(([a], [b]) => a - b)) {
+  const at = createdAt.get(seq)!;
+  const delays = times.map((time) => time - at);
+  const note = at <= everyoneIn ? 'fans still joining' : seq > newest ? 'after the check ended' : live.some(([s]) => s === seq) ? '' : 'fans dropping out or coming back';
+  console.log(`  ${seq}: ${String(Math.min(...delays)).padStart(5)} ms ${String(Math.max(...delays)).padStart(5)} ms  ${note}`);
+}
 const passed = newest > start && broken.length === 0 && slowest < 1000;
 console.log(passed ? 'PASS' : 'FAIL');
 process.exit(passed ? 0 : 1);

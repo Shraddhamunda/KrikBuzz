@@ -33,6 +33,12 @@ export async function getMatch(db: Queryable, id: string): Promise<MatchRow | nu
   return row ?? null;
 }
 
+/** Just the newest seq, without loading the whole match. Null if there is no such match. */
+export async function newestSeq(db: Queryable, id: string): Promise<number | null> {
+  const [row] = await db.query<{ last_seq: number }>('SELECT last_seq FROM matches WHERE id = $1', [id]);
+  return row?.last_seq ?? null;
+}
+
 export function listMatches(db: Queryable): Promise<MatchRow[]> {
   return db.query<MatchRow>(`SELECT ${COLUMNS} FROM matches ORDER BY (id = 'demo') DESC, id`);
 }
