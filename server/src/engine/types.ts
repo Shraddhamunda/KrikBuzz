@@ -110,4 +110,8 @@ export interface BallMessage extends ScoredBall {
   /** Which playthrough of the looping match this ball belongs to. */
   runId: number;
   createdAt: string;
+  /** One line about the ball. Missing only on balls saved before commentary was added. */
+  commentary?: string;
+  /** 'template' means a plain description written by code, because no AI line was available. */
+  commentarySource?: 'ai' | 'template';
 }

@@ -1,3 +1,4 @@
+import { createAi } from './ai/index.js';
 import { Auth } from './auth.js';
 import { config } from './config.js';
 import { openDb } from './db.js';
@@ -11,9 +12,14 @@ await seedMatches(db);
 const auth = new Auth(db, config.jwtSecret);
 if (config.adminEmail && config.adminPassword) await auth.seedAdmin(config.adminEmail, config.adminPassword);
 
-const runner = new MatchRunner(db, config.ballIntervalMs);
-const server = await startServer({ db, auth, runner, port: config.port });
+const ai = createAi(db, config.ai);
+await ai.commentator.load();
+if (!ai.client.enabled) console.warn('GROQ_API_KEY is not set: commentary, chat checks and Ask will run without AI');
+
+const runner = new MatchRunner(db, config.ballIntervalMs, Math.random, (ball) => ai.commentator.lineFor(ball));
+const server = await startServer({ db, auth, runner, ai, port: config.port });
 await runner.resumeAll();
+ai.commentator.startGrowing();
 console.log(`Krikbuzz Live is running on http://localhost:${server.port}`);
 
 let stopping = false;

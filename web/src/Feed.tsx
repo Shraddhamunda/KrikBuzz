@@ -15,14 +15,14 @@ const OverBlock = memo(function OverBlock({ over }: { over: Over }) {
             <Disc ball={ball} />
             <div>
               <p className="who">{ball.label} {ball.bowler} to {ball.batter}</p>
-              <p>{describe(ball)}</p>
+              <p>{ball.commentary ?? describe(ball)}</p>
             </div>
           </li>
         ))}
       </ol>
     </section>
   );
-}, (before, after) => before.over.key === after.over.key && before.over.balls.length === after.over.balls.length);
+}, (before, after) => before.over.key === after.over.key && before.over.balls.length === after.over.balls.length && before.over.balls.every((ball, i) => ball === after.over.balls[i]));
 
 export function Feed({ overs, error }: { overs: Over[]; error: string | null }) {
   if (overs.length === 0) {

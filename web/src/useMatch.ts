@@ -26,6 +26,7 @@ type Action =
   | { type: 'disconnected' }
   | { type: 'failed'; message: string }
   | { type: 'balls'; balls: BallMessage[] }
+  | { type: 'commentary'; seq: number; text: string }
   | { type: 'chat'; messages: ChatMessage[]; replace?: boolean }
   | { type: 'leaderboard'; rows: LeaderboardRow[] };
 
@@ -49,6 +50,8 @@ function reduce(state: Match, action: Action): Match {
       const newMatch = state.balls.length > 0 && state.balls.at(-1)!.runId !== newest.runId;
       return { ...state, balls, leaderboard: newMatch ? [] : state.leaderboard };
     }
+    case 'commentary':
+      return { ...state, balls: state.balls.map((ball) => (ball.seq === action.seq ? { ...ball, commentary: action.text } : ball)) };
     case 'chat': {
       const known = new Map((action.replace ? [] : (state.chat ?? [])).map((m) => [m.id, m]));
       for (const message of action.messages) known.set(message.id, message);
@@ -141,6 +144,12 @@ export function useMatch(): Match {
           lastSeq = message.seq;
           queue.push(message);
           frame ??= setTimeout(flush, 16);
+        } else if (message.type === 'commentary') {
+          if (queue.length > 0) {
+            clearTimeout(frame);
+            flush(); // the ball it belongs to must be in place first
+          }
+          dispatch({ type: 'commentary', seq: message.ballSeq, text: message.commentary });
         } else if (message.type === 'chat') {
           dispatch({ type: 'chat', messages: [message.message] });
         } else if (message.type === 'leaderboard') {

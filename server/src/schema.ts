@@ -57,6 +57,13 @@ CREATE TABLE IF NOT EXISTS predictions (
   PRIMARY KEY (match_id, run_id, innings, over, user_id)
 );
 
+-- Lines the AI has written, with blanks for names. See ai/commentary.ts.
+CREATE TABLE IF NOT EXISTS commentary_lines (
+  kind text NOT NULL,
+  text text NOT NULL,
+  PRIMARY KEY (kind, text)
+);
+
 CREATE TABLE IF NOT EXISTS chat_messages (
   id         serial PRIMARY KEY,
   match_id   text NOT NULL REFERENCES matches(id),

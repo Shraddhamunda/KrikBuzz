@@ -1,6 +1,7 @@
 /** Contract endpoints 7, 8 and 9: predictions, leaderboard and chat. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
+import { createAi } from '../src/ai/index.js';
 import { Auth } from '../src/auth.js';
 import { RateLimiter } from '../src/chat.js';
 import { openDb, type Db } from '../src/db.js';
@@ -56,7 +57,7 @@ beforeAll(async () => {
   db = await openDb({ url: process.env.TEST_DATABASE_URL });
   await seedMatches(db);
   runner = new MatchRunner(db, 1000, rng);
-  server = await startServer({ db, auth: new Auth(db, 'test'), runner, port: 0 });
+  server = await startServer({ db, auth: new Auth(db, 'test'), runner, ai: createAi(db, { writer: 'w', fast: 'f' }), port: 0 });
   await bowl();
 });
 

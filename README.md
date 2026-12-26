@@ -3,8 +3,8 @@
 A real-time cricket match centre. A simulator bowls an endless demo match, and every
 ball is scored, saved and served to fans.
 
-**Status:** stage 3 of 5. The live match, predictions, leaderboard, chat and web app
-work. AI commentary, AI moderation and Ask the match come next.
+**Status:** stage 4 of 5. Every mandatory feature is built. The offline scorecard and
+final polish come next.
 
 ## Run it
 
@@ -25,6 +25,7 @@ Then open <http://localhost:5173>. The API runs on port 3000.
 | `npm test` | Runs the unit and contract tests |
 | `npm run loadtest` | 50 fans on your local server: checks speed, order and reconnecting |
 | `npm run loadtest -- <link>` | The same check on the deployed app |
+| `npm run check-ai` | Tries your real AI key: questions, chat checks and commentary |
 | `npm run typecheck` | Checks the types |
 | `npm run build && npm start` | Runs the compiled version |
 
@@ -35,6 +36,8 @@ Then open <http://localhost:5173>. The API runs on port 3000.
 | `DATABASE_URL` | Yes | Postgres connection. Leave empty locally |
 | `JWT_SECRET` | Yes | Signs login tokens. Use a long random value |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | For admin access | Creates the admin account on start |
+| `GROQ_API_KEY` | For AI | Commentary, chat checks and Ask. The app runs without it, with simpler versions |
+| `AI_WRITER_MODEL`, `AI_FAST_MODEL` | No | Models for commentary, and for chat checks and Ask |
 | `BALL_INTERVAL_MS` | No | Time between balls, 2200 by default. 2800 at most |
 
 ## Where things are
@@ -48,6 +51,7 @@ server/src/hub.ts         The WebSocket hub: live balls and missed-ball replay
 server/src/predictions.ts Guesses, locking, points and leaderboard
 server/src/chat.ts        Chat history and the rate limit
 server/src/moderation.ts  Word filter for abuse
+server/src/ai/            AI client, commentary and Ask the match
 server/src/auth.ts        Signup, login, roles
 server/src/app.ts         HTTP routes
 server/test/              Engine tests and contract tests
@@ -82,6 +86,29 @@ server carries on from the next one.
 
 **Overs count legal balls.** Wides and no-balls add runs and get a `seq`, but do not
 move the over on. Run rate is worked out from balls, because 4.3 overs is not 4.3.
+
+## How the AI is kept honest
+
+**Ask the match: the AI never writes the answer.** It only sorts the question into one of
+18 types, such as "top scorer" or "runs in over 7". Our code then works out the answer
+from the saved match. A question that fits no type is refused. Injected instructions have
+nowhere to go, because the AI's reply can only be one of those types.
+
+**Commentary: lines are checked before use.** The AI is told only what happened on the
+ball. Code then rejects any line with a number or name that was not supplied, or with
+something the ball data cannot show, such as the shot, the field or the crowd.
+
+**Commentary never delays the feed, and fits a free quota.** A ball every 2.2 seconds is
+about 39,000 a day. So the AI writes a library of lines for each kind of ball, with blanks
+for names, which takes a handful of requests once. Each ball takes a matching line from
+memory. When fans are watching and quota allows, a wicket also gets a fresh line written
+from that ball, which replaces the first when it is ready.
+
+**Chat has two checks.** A word filter, then the AI for abuse in plain words. If the AI is
+down or slow, the word filter still works and messages are not held up.
+
+**Quota is watched, not guessed.** The provider reports what is left with each reply.
+Fresh commentary stops first, so chat checks and questions keep the last of it.
 
 ## Deploy to Render (free)
 

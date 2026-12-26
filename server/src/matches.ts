@@ -2,7 +2,9 @@
 import type { Db, Queryable } from './db.js';
 import { currentInnings, formatOvers, runRate } from './engine/scoring.js';
 import { bowlNextBall, newRandomMatch, type Rng } from './engine/simulator.js';
-import type { BallMessage, InningsState, MatchState } from './engine/types.js';
+import type { BallMessage, InningsState, MatchState, ScoredBall } from './engine/types.js';
+import type { Commentary } from './ai/commentary.js';
+import { describe } from './engine/describe.js';
 import { scoreOver } from './predictions.js';
 
 export interface MatchRow {
@@ -56,6 +58,18 @@ export type StepResult =
   | { status: 'skipped' }
   | { status: 'finished' };
 
+export interface PlayOptions {
+  rng: Rng;
+  minGapMs: number;
+  /** Must be instant. Without it, balls get a plain description. */
+  comment?: ((ball: ScoredBall) => Commentary) | undefined;
+}
+
+/** Replaces a ball's line after it has been sent. The ball itself never changes. */
+export async function saveCommentary(db: Queryable, matchId: string, seq: number, change: Commentary): Promise<void> {
+  await db.query('UPDATE balls SET data = data || $3::jsonb WHERE match_id = $1 AND seq = $2', [matchId, seq, JSON.stringify(change)]);
+}
+
 /**
  * Bowls and saves one ball in a single transaction. The match row is locked for
  * the duration, so even two servers running at once cannot reuse a seq or fork
@@ -64,7 +78,7 @@ export type StepResult =
  * clock_timestamp() is the real time. now() is when the transaction began, which is
  * misleading here because a transaction may wait for the lock.
  */
-export function playBall(db: Db, matchId: string, options: { rng: Rng; minGapMs: number }): Promise<StepResult> {
+export function playBall(db: Db, matchId: string, options: PlayOptions): Promise<StepResult> {
   return db.tx(async (q) => {
     const [row] = await q.query<MatchRow & { too_soon: boolean }>(
       `SELECT ${COLUMNS},
@@ -92,6 +106,7 @@ export function playBall(db: Db, matchId: string, options: { rng: Rng; minGapMs:
       runId,
       ...next.ball,
       createdAt: new Date().toISOString(),
+      ...(options.comment?.(next.ball) ?? { commentary: describe(next.ball), commentarySource: 'template' as const }),
     };
 
     await q.query(

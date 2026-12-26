@@ -32,7 +32,8 @@ main { flex: 1; min-height: 0; }
 @media (max-width: 999px) {
   .app[data-tab='live'] .panel:not(#live),
   .app[data-tab='predict'] .panel:not(#predict),
-  .app[data-tab='chat'] .panel:not(#chat) { display: none; }
+  .app[data-tab='chat'] .panel:not(#chat),
+  .app[data-tab='ask'] .panel:not(#ask) { display: none; }
 }
 
 .top { display: flex; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 16px 0; background: var(--board); color: var(--chalk); }
@@ -131,6 +132,16 @@ td:last-child { font-weight: 600; }
 .chat form { padding: 10px 16px; background: var(--chalk); border-top: 1px solid var(--line); }
 .compose { display: flex; gap: 8px; }
 
+/* Ask */
+.ask form { display: grid; gap: 4px; margin: 12px 0; }
+.ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.ideas button { min-height: 40px; padding: 6px 12px; border: 1px solid var(--board); border-radius: 4px; background: none; text-align: left; }
+.ideas button:hover:enabled { background: #d3e8dc; }
+.answers { display: grid; gap: 16px; margin: 0; }
+.answers:not(:empty) { margin: 16px 0 20px; }
+.answers dt { color: var(--ink-soft); }
+.answers dd { margin: 0; font-size: 1.125rem; font-weight: 600; }
+
 /* Controls */
 input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #7c958a; border-radius: 4px; background: var(--chalk); }
 .primary { min-height: 46px; padding: 8px 20px; border: 0; border-radius: 4px; background: var(--board); color: var(--chalk); font-weight: 600; }
@@ -163,7 +174,10 @@ input { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #7c9
 /* Wide screens show everything at once, so the tabs go away. */
 @media (min-width: 1000px) {
   nav { display: none; }
-  main { display: grid; grid-template-columns: 1.25fr 1fr 1fr; }
+  main { display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 1.2fr 1fr; }
+  #live, #predict { grid-row: 1 / 3; }
+  #ask { grid-column: 3; border-top: 1px solid var(--line); }
+  .panel { min-height: 0; }
   .panel + .panel { border-left: 1px solid var(--line); }
   .panel:not(#chat) { padding: 24px; }
   .top { padding: 12px 24px 0; }

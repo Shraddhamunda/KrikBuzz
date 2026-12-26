@@ -26,7 +26,9 @@ services:
           property: connectionString
       - key: JWT_SECRET
         generateValue: true
-      # Render asks you for these two when you create the Blueprint.
+      # Render asks you for these when you create the Blueprint.
+      - key: GROQ_API_KEY
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

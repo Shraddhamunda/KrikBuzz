@@ -13,6 +13,7 @@ import { once } from 'node:events';
 import type { IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
 import { WebSocket, WebSocketServer } from 'ws';
+import type { Commentary } from './ai/commentary.js';
 import type { Db } from './db.js';
 import type { BallMessage } from './engine/types.js';
 import { ballsAfter, getMatch } from './matches.js';
@@ -121,6 +122,17 @@ export class Hub {
     for (const { socket } of this.room(matchId).clients) {
       if (socket.bufferedAmount <= MAX_UNSENT_BYTES) socket.send(text);
     }
+  }
+
+  /** Swaps in a better line for a ball already sent, for fans watching now and for replays. */
+  updateCommentary(matchId: string, seq: number, change: Commentary): void {
+    const saved = this.rooms.get(matchId)?.recent.find((ball) => ball.seq === seq);
+    if (saved) saved.text = JSON.stringify({ ...JSON.parse(saved.text), ...change });
+    this.broadcast(matchId, { type: 'commentary', matchId, ballSeq: seq, ...change });
+  }
+
+  viewers(matchId: string): number {
+    return this.rooms.get(matchId)?.clients.size ?? 0;
   }
 
   /** Publishes balls that another server saved, for example while a deploy swaps servers. */

@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import type { Db } from './db.js';
 import type { Rng } from './engine/simulator.js';
 import type { BallMessage } from './engine/types.js';
-import { getMatch, listMatches, playBall, startRun } from './matches.js';
+import { getMatch, listMatches, playBall, startRun, type PlayOptions } from './matches.js';
 
 interface Events {
   /** Fired only after the ball is safely in the database. */
@@ -20,6 +20,7 @@ export class MatchRunner extends EventEmitter<Events> {
     private readonly db: Db,
     private readonly intervalMs: number,
     private readonly rng: Rng = Math.random,
+    private readonly comment?: PlayOptions['comment'],
   ) {
     super();
   }
@@ -65,7 +66,7 @@ export class MatchRunner extends EventEmitter<Events> {
     const startedAt = Date.now();
     let finished = false;
     try {
-      const result = await playBall(this.db, matchId, { rng: this.rng, minGapMs: this.intervalMs * 0.6 });
+      const result = await playBall(this.db, matchId, { rng: this.rng, minGapMs: this.intervalMs * 0.6, comment: this.comment });
       finished = result.status === 'finished';
       if (result.status === 'skipped') this.emit('behind', matchId);
       if (result.status === 'bowled') {

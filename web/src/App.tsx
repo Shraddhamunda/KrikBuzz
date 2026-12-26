@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Ask } from './Ask';
 import { describe, groupOvers } from './balls';
 import { Chat } from './Chat';
 import { Feed } from './Feed';
@@ -11,6 +12,7 @@ const TABS = [
   { id: 'live', label: 'Live' },
   { id: 'predict', label: 'Predict' },
   { id: 'chat', label: 'Chat' },
+  { id: 'ask', label: 'Ask' },
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
@@ -49,6 +51,7 @@ export function App() {
         <section id="live" className="panel" aria-label="Ball by ball"><Feed overs={overs} error={match.error} /></section>
         <section id="predict" className="panel" aria-label="Predictions"><Predict match={match} overs={overs} /></section>
         <section id="chat" className="panel" aria-label="Chat"><Chat messages={match.chat} visible={tab === 'chat'} /></section>
+        <section id="ask" className="panel" aria-label="Ask the match"><Ask /></section>
       </main>
       <nav aria-label="Sections">
         {TABS.map(({ id, label }) => (

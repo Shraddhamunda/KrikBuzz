@@ -21,4 +21,10 @@ export const config = {
   adminEmail: process.env.ADMIN_EMAIL,
   adminPassword: process.env.ADMIN_PASSWORD,
   ballIntervalMs: interval,
+  ai: {
+    apiKey: process.env.GROQ_API_KEY || undefined,
+    baseUrl: process.env.AI_BASE_URL || undefined,
+    writer: process.env.AI_WRITER_MODEL || 'openai/gpt-oss-120b',
+    fast: process.env.AI_FAST_MODEL || 'openai/gpt-oss-20b',
+  },
 };

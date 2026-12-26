@@ -1,6 +1,7 @@
 /** Contract endpoint 6: the WebSocket. These mirror what the judges say they test. */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
+import { createAi } from '../src/ai/index.js';
 import { Auth } from '../src/auth.js';
 import { openDb, type Db } from '../src/db.js';
 import { seededRng } from '../src/engine/simulator.js';
@@ -47,7 +48,7 @@ beforeAll(async () => {
   // Enough history that replay needs several pages and must read the database.
   for (let i = 0; i < 700; i++) await playBall(db, 'demo', { rng, minGapMs: 0 });
   runner = new MatchRunner(db, 20, rng);
-  server = await startServer({ db, auth: new Auth(db, 'test'), runner, port: 0 });
+  server = await startServer({ db, auth: new Auth(db, 'test'), runner, ai: createAi(db, { writer: 'w', fast: 'f' }), port: 0 });
   await runner.start('demo');
 }, 60_000);
 

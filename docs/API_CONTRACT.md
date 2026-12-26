@@ -17,7 +17,7 @@ Read this file before adding or changing any endpoint, and add a test to
 | 7 | `POST /api/matches/:id/predictions` | `{ innings, over, bucket }` | not specified | Built |
 | 8 | `GET /api/matches/:id/leaderboard` | | not specified | Built |
 | 9 | `POST /api/matches/:id/chat` | `{ text }` | not specified | Built |
-| 10 | `POST /api/matches/:id/ask` | `{ question }` | `{ "answer": "..." }` | Stage 4 |
+| 10 | `POST /api/matches/:id/ask` | `{ question }` | `{ "answer": "..." }` | Built |
 | 11 | `POST /api/matches/:id/simulate` | | admin only | Built |
 
 ## Fixed rules from the brief
@@ -47,6 +47,7 @@ These are assumptions, not requirements. Change them if the organisers say other
 | Innings ends mid-over | The over is scored with the runs it had |
 | Over never bowled | No points, and it does not count against the fan |
 | Leaderboard | `{ "scope", "leaderboard": [{ rank, userId, name, points, correct, predictions }] }`. All matches by default, `?scope=match` for the current one |
+| Ask | Open to everyone, 30 questions a minute per address, then `429`. A question the data cannot answer gets `200` with a polite refusal |
 | Chat accepted | `201` with `{ "message": { id, userId, name, text, createdAt } }` |
 | Chat rate limit exceeded | `429` |
 | `user` object | `{ id, email, name, role }` |
@@ -65,4 +66,5 @@ These are assumptions, not requirements. Change them if the organisers say other
 - `GET /api/matches/:id` returns `{ match, scorecard }`: the full batting and bowling card.
 - `GET /api/matches/:id/predictions` returns `{ predictions }`: the logged-in fan's own guesses.
 - `GET /api/matches/:id/chat` returns `{ messages }`: the newest 50.
-- The WebSocket also sends `"type": "chat"` and `"type": "leaderboard"`. These have no `seq` and are not replayed.
+- Every ball carries `commentary` and `commentarySource` (`ai`, or `template` for a plain description).
+- The WebSocket also sends `chat`, `leaderboard` and `commentary` messages. `commentary` replaces the line of an earlier ball, named by `ballSeq`. These have no `seq` and are not replayed.
