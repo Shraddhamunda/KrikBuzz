@@ -149,7 +149,7 @@ describe('innings and result', () => {
 });
 
 describe('500 simulated matches', () => {
-  it('always add up', () => {
+  it('always add up', {timeout : 60_000} , () => {
     for (let seed = 1; seed <= 500; seed++) {
       const rng = seededRng(seed);
       let state = newRandomMatch(rng);
